@@ -2,9 +2,14 @@ import os
 import shutil
 
 
+# The handout says not to turn in models, so model weights are left out of the
+# zip (they stay in the repo). __pycache__ and .DS_Store are just clutter.
+SKIP = shutil.ignore_patterns("*.pth.tar", "__pycache__", ".DS_Store")
+
+
 def copy_directory(src, dest):
     try:
-        shutil.copytree(src, dest)
+        shutil.copytree(src, dest, ignore=SKIP)
     except shutil.Error as e:
         print("Directory not copied. Error: %s" % e)
     except OSError as e:
