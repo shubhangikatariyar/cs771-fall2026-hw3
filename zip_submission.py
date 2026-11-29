@@ -3,8 +3,12 @@ import shutil
 
 
 # The handout says not to turn in models, so model weights are left out of the
-# zip (they stay in the repo). __pycache__ and .DS_Store are just clutter.
-SKIP = shutil.ignore_patterns("*.pth.tar", "__pycache__", ".DS_Store")
+# zip (they stay in the repo). The rest is clutter: caches, git/macOS files, and
+# the temporary HTML that writeup/build_pdf.py writes while it runs.
+SKIP = shutil.ignore_patterns(
+    "*.pth", "*.pth.tar", "__pycache__", ".DS_Store", ".gitignore",
+    "_report_build.html",
+)
 
 
 def copy_directory(src, dest):
