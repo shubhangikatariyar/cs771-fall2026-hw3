@@ -209,10 +209,18 @@ class DDPM(nn.Module):
         sqrt_recip_alphas_t = self._extract(self.sqrt_recip_alphas, t, x.shape)
 
         """
-        Equation 11 in DDPM paper. (CFG bonus not implemented here.)
+        Equation 11 in DDPM paper.
+        See https://arxiv.org/pdf/2207.12598 for classifier free guidance (cfg)
         """
         # predicted noise eps_theta(x_t, c, t)
         eps = self.model(x, label, t)
+        # fraction of the reverse process already done: 0 at t = T-1
+        progress = (self.timesteps - 1 - t_index) / self.timesteps
+        if cfg and (progress >= cfg_start_t) and (cfg_scale != 1.0):
+            # label index num_classes is the "no class" embedding
+            uncond_label = torch.full_like(label, self.num_classes)
+            eps_uncond = self.model(x, uncond_label, t)
+            eps = eps_uncond + cfg_scale * (eps - eps_uncond)
         # posterior mean mu_theta
         model_mean = sqrt_recip_alphas_t * (
             x - betas_t * eps / sqrt_one_minus_alphas_cumprod_t
@@ -248,7 +256,10 @@ class DDPM(nn.Module):
         """
         for i in reversed(range(self.timesteps)):
             t = torch.full((len(labels),), i, device=device, dtype=torch.long)
-            imgs = self.p_sample(imgs, labels, t, i)
+            imgs = self.p_sample(
+                imgs, labels, t, i,
+                cfg=cfg, cfg_scale=cfg_scale, cfg_start_t=cfg_start_t,
+            )
         
         if self.use_vae:
             imgs = self.vae.decode(imgs)
